@@ -21,6 +21,7 @@ COPY --from=web /usr/lib/nodejs /usr/lib/nodejs
 COPY --from=web /src /src
 RUN ln -s /usr/lib/nodejs/npm/bin/npm-cli.js /usr/local/bin/npm && node --version && npm --version
 ENV CARGO_HOME=/cargo
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 WORKDIR /src
 RUN cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
 COPY scripts/ /scripts/

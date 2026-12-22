@@ -32,7 +32,7 @@ test "${code}" = "404" || fail "GET /metrics returned ${code}, expected 404 (pro
 # Session state and the DHT table must land under /config, the writable volume. The DHT file is written every 60 s, so
 # only the log line naming its path is checked.
 docker cp "${CONTAINER}:/config/session" - > /dev/null || fail "/config/session was not created"
-docker logs "${CONTAINER}" 2>&1 | grep -q '/config/cache/com.rqbit.dht/dht.json' || fail "DHT state is not stored under /config"
+grep -q '/config/cache/com.rqbit.dht/dht.json' <<< "$(docker logs "${CONTAINER}" 2>&1)" || fail "DHT state is not stored under /config"
 echo "smoke.sh: ok: state is under /config"
 
 # No shell and no package manager (STANDARD 9.1). "Absent" means the daemon says "Could not find the file"; any other

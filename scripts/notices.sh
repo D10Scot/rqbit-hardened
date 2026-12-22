@@ -32,9 +32,9 @@ while read -r name version rest; do
   case "${rest}" in *"(/src/"*) continue ;; esac # workspace members: covered by the rqbit LICENSE
   version="${version#v}"
   echo "${name} ${version}" >> "${out}/crates.txt"
-  dir=("${CARGO_HOME}"/registry/src/*/"${name}-${version}")
-  [ -d "${dir[0]}" ] || { echo "notices: no source directory for ${name} ${version}" >&2; exit 1; }
-  if ! has_notice "${dir[0]}" "${out}/crates/${name}-${version}"; then
+  srcdir=("${CARGO_HOME}"/registry/src/*/"${name}-${version}")
+  [ -d "${srcdir[0]}" ] || { echo "notices: no source directory for ${name} ${version}" >&2; exit 1; }
+  if ! has_notice "${srcdir[0]}" "${out}/crates/${name}-${version}"; then
     if [ -f "/notices/${name}-${version}.txt" ]; then
       install -D -m 0444 "/notices/${name}-${version}.txt" "${out}/crates/${name}-${version}/LICENSE"
     else
@@ -84,10 +84,12 @@ done < /tmp/web
 
 # react-icons' own licence file only names the licence of each icon set; the set texts are committed here. A new set
 # imported by upstream must be added to that file first.
-for set in $(grep -rhoE 'react-icons/[a-z0-9]+' crates/librqbit/webui/src | sed 's|.*/||' | sort -u); do
+grep -rhoE 'react-icons/[a-z0-9]+' crates/librqbit/webui/src | sed 's|.*/||' | sort -u > /tmp/sets
+[ -s /tmp/sets ] || { echo "notices: no react-icons import found; cannot tell which icon sets ship" >&2; exit 1; }
+while read -r set; do
   grep -q "^== react-icons/${set} " /notices/react-icons-sets.txt \
     || { echo "notices: icon set react-icons/${set} has no entry in /notices/react-icons-sets.txt" >&2; missing=1; }
-done
+done < /tmp/sets
 install -m 0444 /notices/react-icons-sets.txt "${out}/web/react-icons-sets.txt"
 
 [ "${missing}" = 0 ] || exit 1
