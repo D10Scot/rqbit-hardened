@@ -25,7 +25,8 @@ below leave it unset. **Anyone who can reach port 3030 controls the client.** Su
 
 A **web page open in your browser** can do the same without reading the replies: the server accepts a cross-origin
 `POST` (checked: a torrent was added with `Origin: https://evil.example` and `output_folder=/config/...`), because
-cross-origin rules only stop the page from reading the answer. So:
+cross-origin rules only stop the page from reading the answer. The server also accepts any `Host` header (checked), so a page
+using DNS rebinding can read the replies too. So:
 
 - **Publish no API port.** Sonarr and Radarr reach `rqbit:3030` over a private Docker network.
 - If you want the web UI, publish it on `127.0.0.1` only (`-p 127.0.0.1:3030:3030`) and know that pages in that host's browser
@@ -73,7 +74,7 @@ each other's torrents in the client; they only import what they themselves added
 **Seeding goals do not work.** In the sampled client source, the ratio is divided by 1000 before it is compared, and the finish
 time is never filled in. So:
 
-- **leave "Seed Time" (and "Season Pack Seed Time") empty on every indexer.** Any value counts as met the moment a download
+- if "Remove Completed" is on for the download client, **leave "Seed Time" (and "Season Pack Seed Time") empty on every indexer** (or turn "Remove Completed" off). Any value counts as met the moment a download
   finishes, and the torrent can then be removed at once;
 - a "Seed Ratio" goal is in practice never met (it needs 1000 times the ratio you typed);
 - rqbit has no seeding limit of its own, so finished torrents **keep seeding until you remove them**. Set
@@ -104,6 +105,8 @@ trackers off (the two "DHT on" rows use a normal network).
 - `RQBIT_RUNTIME_WORKER_THREADS=2`, `RQBIT_RUNTIME_MAX_BLOCKING_THREADS=2` (also the number of parallel disk operations),
   `RQBIT_PEER_LIMIT=20` and `MALLOC_ARENA_MAX=2` changed memory by at most a few MiB in these tests, which had a single peer,
   so none is set by default.
+- Not measured: many torrents loaded at once, which is the usual state behind Sonarr and Radarr. Watch `docker stats` before
+  relying on a tight limit such as the `mem_limit: 256m` above.
 - One file descriptor stays open per file of every torrent. Very large packs need a matching `ulimit -n`.
 
 ## Settings
@@ -150,4 +153,4 @@ weekly rescan sees the operating system packages but **not the Rust crates** (se
 
 The packaging in this repository is Apache-2.0 ([LICENSE](LICENSE)), as is rqbit. The image carries, under
 `/usr/share/doc/rqbit/`: rqbit's licence, the notices of the linked Rust crates and the Rust standard library, and those of the
-web UI's bundled packages and icon sets. One icon set's licence is disputed, see KD-004.
+web UI's bundled packages and icon sets. For the two css.gg icons see KD-004.
