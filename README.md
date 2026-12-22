@@ -11,28 +11,36 @@ capabilities dropped, on a DHI static glibc base with no shell and no package ma
 
 **No VPN is included.** Peers, trackers and the DHT see the host's public IP address.
 
-## The API has no authentication: do not expose it
+## The API has no authentication: keep it private
 
-The HTTP API and web UI listen on port 3030 on all of the container's interfaces. Sonarr's and Radarr's rqbit client sends no
-credentials, so rqbit's optional basic auth (`RQBIT_HTTP_BASIC_AUTH_USERPASS`) cannot be used with them, and the examples
-below leave it unset. **Anyone who can reach port 3030 controls the client.** Such a caller can:
+By default the image keeps upstream's address, `127.0.0.1:3030` **inside the container**, so nothing outside can reach the API
+or web UI. For Sonarr and Radarr you open it with `RQBIT_HTTP_API_LISTEN_ADDR=0.0.0.0:3030`, as in the example below. Their
+rqbit client sends no credentials, so **the API then has no login**, and it must stay on a private Docker network with **no
+published port**.
+
+Anyone who can reach port 3030 controls the client. Such a caller can:
 
 - add any torrent, from a file, a magnet link or an `http(s)` URL that **rqbit fetches from inside your network**;
-- choose the folder it is written to (`output_folder`, any absolute path), including `/config`, where rqbit keeps its session
-  state; with `overwrite=true`, which Sonarr itself sends, existing files may be written over;
+- write it to any folder the container can write, not only `/downloads`: `output_folder` takes any absolute path, and
+  `sub_folder` is not checked for `..`. That includes `/config`, where rqbit keeps its session state; with `overwrite=true`,
+  which Sonarr itself sends, existing files may be written over;
 - delete torrents together with their downloaded files, pause them, change which files and peers they use and the rate limits,
   read the logs and change the log level.
 
-A **web page open in your browser** can do the same without reading the replies: the server accepts a cross-origin
-`POST` (checked: a torrent was added with `Origin: https://evil.example` and `output_folder=/config/...`), because
-cross-origin rules only stop the page from reading the answer. The server also accepts any `Host` header (checked), so a page
-using DNS rebinding can read the replies too. So:
+**Publishing on `127.0.0.1` is not protection either.** A web page open in a browser on that host can reach the port:
 
-- **Publish no API port.** Sonarr and Radarr reach `rqbit:3030` over a private Docker network.
-- If you want the web UI, publish it on `127.0.0.1` only (`-p 127.0.0.1:3030:3030`) and know that pages in that host's browser
-  can still send requests to it. Never publish it on a LAN or public address. An authenticating reverse proxy that also checks
-  `Origin` is the safer way in.
-- Put only containers you trust on the network that can reach it.
+- the server accepts a cross-origin `POST` (checked with `curl`: a torrent was added with `Origin: https://evil.example` and
+  `output_folder=/config/...`). Cross-origin rules only stop the page from reading the answer, and from sending the few
+  requests that need a JSON content type;
+- it accepts any `Host` header (checked), so a page using DNS rebinding is treated as same-origin and can do everything,
+  including reading the replies.
+
+Browsers have their own restrictions on pages calling local addresses; these were not tested and should not be relied on. So
+publish no API port. If you want the web UI, put an authenticating reverse proxy that also checks `Origin` and `Host` on the
+private network, and publish the proxy instead. Put only containers you trust on that network.
+
+Without Sonarr and Radarr, set `RQBIT_HTTP_BASIC_AUTH_USERPASS=user:password` (rqbit's basic auth, not tested here). It does
+not replace the `Origin` check: a browser that has logged in sends the password with cross-origin requests too.
 
 Creating torrents through the API is off (upstream default).
 
@@ -54,6 +62,9 @@ services:
     volumes:
       - rqbit-config:/config
       - /srv/downloads:/downloads   # use the same path in Sonarr and Radarr
+    environment:
+      # Opens the API to the other containers. It has NO login in this setup: keep it on this private network only.
+      RQBIT_HTTP_API_LISTEN_ADDR: "0.0.0.0:3030"
     networks: [arr]
     # No API port is published. Uncomment to accept incoming peers (see "Memory" below first).
     # ports: ["4240:4240"]
@@ -111,11 +122,11 @@ trackers off (the two "DHT on" rows use a normal network).
 
 ## Settings
 
-rqbit is configured by flags and `RQBIT_*` variables. The image sets:
+rqbit is configured by flags and `RQBIT_*` variables. `RQBIT_HTTP_API_LISTEN_ADDR` is not set by the image (see above).
+The image sets:
 
 | Variable | Value | Note |
 | --- | --- | --- |
-| `RQBIT_HTTP_API_LISTEN_ADDR` | `0.0.0.0:3030` | upstream default is `127.0.0.1:3030`, unreachable from another container |
 | `RQBIT_LISTEN_PORT` | `4240` | incoming peers (TCP) |
 | `RQBIT_UPNP_PORT_FORWARD_DISABLE` | `true` | **differs from upstream:** rqbit does not ask your router to open the port. Set `false` to restore |
 | `RQBIT_SESSION_PERSISTENCE_LOCATION` | `/config/session` | torrent list |

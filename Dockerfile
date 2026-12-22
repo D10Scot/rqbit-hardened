@@ -48,13 +48,13 @@ COPY --from=build /out/rootfs/ /
 COPY --from=build --chown=99:100 /out/vol/ /
 COPY --from=build /out/doc/ /usr/share/doc/
 USER 99:100
-# The API listens on all container interfaces so that other containers can reach it. It has no authentication: see README.
+# The API listen address is deliberately not set: upstream's loopback default applies. The API has no login, so the operator
+# opens it (RQBIT_HTTP_API_LISTEN_ADDR) only on a private Docker network. See README.
 # UPnP port forwarding (asks the router to open the torrent port) is off by default here; upstream has it on.
 ENV HOME=/config \
     XDG_CACHE_HOME=/config/cache \
     XDG_DATA_HOME=/config/data \
     TZ=UTC \
-    RQBIT_HTTP_API_LISTEN_ADDR=0.0.0.0:3030 \
     RQBIT_LISTEN_PORT=4240 \
     RQBIT_SESSION_PERSISTENCE_LOCATION=/config/session \
     RQBIT_UPNP_PORT_FORWARD_DISABLE=true

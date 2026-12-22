@@ -17,7 +17,8 @@ smoke:
     http: "http://127.0.0.1:3030/"
     expect_status: 200
   timeout_seconds: 90
-  env: {TZ: Etc/UTC}
+  # The image keeps upstream's loopback API default; the probe connects through a published port, so smoke opens it.
+  env: {TZ: Etc/UTC, RQBIT_HTTP_API_LISTEN_ADDR: "0.0.0.0:3030"}
 egress:
   build:
     - {host: github.com, reason: "git clone of rqbit at the pinned commit"}

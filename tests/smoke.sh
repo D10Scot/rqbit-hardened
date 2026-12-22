@@ -13,6 +13,15 @@ case "${got}" in
   *) fail "label version ${want} but the API root does not report it: ${got:0:200}" ;;
 esac
 
+# The image must not open the unauthenticated API by itself: the listen address is left to the operator (this smoke run
+# sets it through hardening.yaml smoke.env).
+imgenv="$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${IMAGE}")" || fail "cannot read the image's environment"
+grep -q '^RQBIT_' <<< "${imgenv}" || fail "probe control: no RQBIT_ variable in the image environment, so this check proves nothing"
+if grep -q '^RQBIT_HTTP_API_LISTEN_ADDR=' <<< "${imgenv}"; then
+  fail "the image sets RQBIT_HTTP_API_LISTEN_ADDR; upstream's loopback default must apply"
+fi
+echo "smoke.sh: ok: image does not set the API listen address"
+
 # The web UI is compiled into the binary by upstream's build.rs.
 for f in "" assets/index.js assets/index.css assets/logo.svg; do
   n="$(curl -sf --max-time 10 "${api}/web/${f}" | wc -c)" || fail "web UI /web/${f} not served"
