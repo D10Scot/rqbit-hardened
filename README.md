@@ -16,7 +16,7 @@ capabilities dropped, on a DHI static glibc base with no shell and no package ma
 By default the image keeps upstream's address, `127.0.0.1:3030` **inside the container**, so nothing outside can reach the API
 or web UI. For Sonarr and Radarr you open it with `RQBIT_HTTP_API_LISTEN_ADDR=0.0.0.0:3030`, as in the example below. Their
 rqbit client sends no credentials, so **the API then has no login**, and it must stay on a private Docker network with **no
-published port**.
+published port**. It is opt-in so that nobody gets an open, unauthenticated API without choosing it.
 
 Anyone who can reach port 3030 controls the client. Such a caller can:
 
