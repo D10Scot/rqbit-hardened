@@ -31,7 +31,7 @@ COPY lock/ /lock/
 WORKDIR /src
 # The build uses upstream's Cargo.lock with the changes listed in lock/changes.txt, and fails if upstream's lockfile is not
 # the one the overlay was generated from, or if the overlay differs from it in any other way (KD-001).
-RUN --network=none node /scripts/check-lock.js Cargo.lock /lock && cp /lock/Cargo.lock Cargo.lock
+RUN --network=none node /scripts/check-lock.js Cargo.lock /lock
 RUN cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
 COPY notices/ /notices/
 # No network from here on: cargo and npm can only use what the two dependency steps above installed from the lockfiles.
