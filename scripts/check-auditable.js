@@ -11,11 +11,10 @@ function fail(msg) {
   console.error(`check-auditable: FAIL: ${msg}`);
   process.exit(1);
 }
-try {
-  execFileSync('objcopy', ['--dump-section', '.dep-v0=/tmp/dep.z', binary, '/tmp/dep.discard'], { stdio: 'pipe' });
-} catch (e) {
-  fail(`no .dep-v0 section in ${binary}: ${String(e.stderr || e.message).trim()}`);
-}
+// objcopy exits 0 when the section is absent and writes nothing, so the output file is what proves the section exists.
+fs.rmSync('/tmp/dep.z', { force: true });
+execFileSync('objcopy', ['--dump-section', '.dep-v0=/tmp/dep.z', binary, '/tmp/dep.discard'], { stdio: 'pipe' });
+if (!fs.existsSync('/tmp/dep.z')) fail(`no .dep-v0 section in ${binary}: it was not built with cargo auditable`);
 const packages = JSON.parse(zlib.inflateSync(fs.readFileSync('/tmp/dep.z'))).packages;
 for (const line of fs.readFileSync(`${dir}/changes.txt`, 'utf8').split('\n').filter((l) => l && !l.startsWith('#'))) {
   const [name, , , version] = line.split(' ');
