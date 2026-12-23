@@ -1,0 +1,34 @@
+mode: S
+user: "99:100"            # reason: match Unraid nobody:users ownership of /config and /downloads (STANDARD 9.1); the app runs as any UID
+read_only: true
+writable:
+  - path: /config
+    type: volume
+    reason: "session state (/config/session) and the DHT routing table (/config/cache)"
+  - path: /downloads
+    type: volume
+    reason: "download storage; must be the same path as in Sonarr and Radarr"
+cap_add: []
+ports:
+  - 3030
+  - 4240
+smoke:
+  ready:
+    http: "http://127.0.0.1:3030/"
+    expect_status: 200
+  timeout_seconds: 90
+  # The image keeps upstream's loopback API default; the probe connects through a published port, so smoke opens it.
+  env: {TZ: Etc/UTC, RQBIT_HTTP_API_LISTEN_ADDR: "0.0.0.0:3030"}
+egress:
+  build:
+    - {host: github.com, reason: "git clone of rqbit at the pinned commit"}
+    - {host: codeload.github.com, reason: "github clone transport"}
+    - {host: registry.npmjs.org, reason: "npm ci of the web UI from upstream's package-lock.json"}
+    - {host: index.crates.io, reason: "cargo fetch --locked: sparse registry index"}
+    - {host: static.crates.io, reason: "cargo fetch --locked: crate downloads"}
+build_bases: []
+exceptions: []
+scan:
+  not_installed:
+    - {path: Cargo.lock, replaced_by: lock/Cargo.lock, reason: "overlay: upstream's lockfile with url raised to 2.5.9 (and form_urlencoded, which it requires), KD-001"}
+    - {path: scripts/rqbit-log-to-postgres/Cargo.lock, reason: "developer log-shipping script; no stage builds it"}
