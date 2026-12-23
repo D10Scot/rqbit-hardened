@@ -94,7 +94,7 @@ time is never filled in. So:
 
 ## Memory
 
-Measured on 2026-12-22 on **arm64 only** (Docker Desktop VM with 14 CPUs), process memory from `/proc/1/status` and container
+Measured on 2026-12-22 on **arm64 only** (Docker Desktop VM with 14 CPUs), before the `url` overlay and `cargo auditable`, process memory from `/proc/1/status` and container
 memory from `docker stats`. Container memory includes reclaimable file cache during transfers.
 
 | Situation | Process RSS (anonymous) | Container |
