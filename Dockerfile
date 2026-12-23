@@ -22,16 +22,26 @@ COPY --from=web /src /src
 RUN ln -s /usr/lib/nodejs/npm/bin/npm-cli.js /usr/local/bin/npm && node --version && npm --version
 ENV CARGO_HOME=/cargo
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-WORKDIR /src
-RUN cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+# Records the linked crates in the binary (section .dep-v0), so that Trivy, Grype and the SBOM can see them.
+# renovate: component datasource=crate depName=cargo-auditable
+ARG CARGO_AUDITABLE_VERSION=0.7.8
+RUN cargo install --locked cargo-auditable --version "${CARGO_AUDITABLE_VERSION}"
 COPY scripts/ /scripts/
+COPY lock/ /lock/
+WORKDIR /src
+# The build uses upstream's Cargo.lock with the changes listed in lock/changes.txt, and fails if upstream's lockfile is not
+# the one the overlay was generated from, or if the overlay differs from it in any other way (KD-001).
+RUN --network=none node /scripts/check-lock.js Cargo.lock /lock && cp /lock/Cargo.lock Cargo.lock
+RUN cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
 COPY notices/ /notices/
 # No network from here on: cargo and npm can only use what the two dependency steps above installed from the lockfiles.
 # npm is forced offline, and both the lockfile and the installed tree must be unchanged after build.rs ran `npm install`.
 RUN --network=none sha256sum package-lock.json node_modules/.package-lock.json > /tmp/npm.sha256 \
  && npm_config_offline=true npm_config_ignore_scripts=true npm_config_audit=false npm_config_fund=false \
-    cargo build --locked --offline --release -p rqbit --no-default-features --features webui,rust-tls \
+    cargo auditable build --locked --offline --release -p rqbit --no-default-features --features webui,rust-tls \
  && sha256sum -c /tmp/npm.sha256 \
+ && cmp Cargo.lock /lock/Cargo.lock \
+ && node /scripts/check-auditable.js target/release/rqbit /lock \
  && install -D -m 0555 target/release/rqbit /out/rootfs/usr/bin/rqbit
 RUN --network=none /scripts/notices.sh /out/doc
 RUN --network=none mkdir -p /out/vol/config /out/vol/downloads

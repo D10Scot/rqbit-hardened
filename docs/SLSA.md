@@ -4,8 +4,9 @@
 - **SLSA claim:** Designed for L3, not observed: no image has been published and verified yet.
 - **Upstream assurance:** DHI base images are checked on every build against their SLSA Build L3
   provenance and verification summary (see the `verify-bases` job summary). The upstream project
-  is pinned by commit (`APP_COMMIT`); its tags are not signed and it makes no SLSA claim of its own. Crates and npm packages
-  install from upstream's committed `Cargo.lock` and `package-lock.json`, which carry checksums; the build after those two
+  is pinned by commit (`APP_COMMIT`); its tags are not signed and it makes no SLSA claim of its own. Crates install from
+  `lock/Cargo.lock` (upstream's `Cargo.lock` with the changes in `lock/changes.txt`) and npm packages from upstream's
+  `package-lock.json`, both with checksums; the build after those two
   downloads has no network.
   - Central workflows: `v0.3.0` (`d51fee34dd3a6a018070d9a54e611533af68d0ba`).
 - **Deviations:** see [known-defects.md](known-defects.md).

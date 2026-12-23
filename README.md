@@ -6,7 +6,8 @@
 
 Hardened, source-built packaging of [rqbit](https://github.com/ikatson/rqbit), a BitTorrent client written in Rust, built by the
 central pipeline in [D10Scot/hardened-images](https://github.com/D10Scot/hardened-images). rqbit is built from a pinned upstream
-commit with its committed `Cargo.lock` and `package-lock.json`. It runs as `99:100` on a read-only root filesystem with all
+commit with its committed `package-lock.json` and an overlay of its `Cargo.lock` that raises one vulnerable crate, `url`, to
+2.5.9 (see KD-001 in [docs/known-defects.md](docs/known-defects.md)). It runs as `99:100` on a read-only root filesystem with all
 capabilities dropped, on a DHI static glibc base with no shell and no package manager.
 
 **No VPN is included.** Peers, trackers and the DHT see the host's public IP address.
@@ -158,7 +159,11 @@ recreate the container. To roll back, restore that backup into an empty volume a
 The central self-hosted Renovate picks this repository up once `hardening.yaml` is on `main` (not yet observed). DHI base
 digests automerge after green checks; rqbit (`APP_VERSION` and `APP_COMMIT`) waits 7 days, patch releases automerge and minor
 or major releases wait for review. The web UI and crate versions come from upstream's lockfiles and change only with rqbit. The
-weekly rescan sees the operating system packages but **not the Rust crates** (see [docs/known-defects.md](docs/known-defects.md)).
+weekly rescan sees the operating system packages and the Rust crates (embedded with `cargo auditable`), but not the web UI's
+packages (see [docs/known-defects.md](docs/known-defects.md)).
+
+An rqbit version bump **fails the build until the overlay lockfile is regenerated**: run `scripts/update-lock.sh` on the bump
+branch and commit `lock/`.
 
 ## Licence
 

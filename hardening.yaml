@@ -30,4 +30,5 @@ build_bases: []
 exceptions: []
 scan:
   not_installed:
+    - {path: Cargo.lock, replaced_by: lock/Cargo.lock, reason: "overlay: upstream's lockfile with url raised to 2.5.9 (and form_urlencoded, which it requires), KD-001"}
     - {path: scripts/rqbit-log-to-postgres/Cargo.lock, reason: "developer log-shipping script; no stage builds it"}
