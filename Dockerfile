@@ -38,7 +38,7 @@ COPY notices/ /notices/
 # npm is forced offline, and both the lockfile and the installed tree must be unchanged after build.rs ran `npm install`.
 RUN --network=none sha256sum package-lock.json node_modules/.package-lock.json > /tmp/npm.sha256 \
  && npm_config_offline=true npm_config_ignore_scripts=true npm_config_audit=false npm_config_fund=false \
-    cargo auditable build --locked --offline --release -p rqbit --no-default-features --features webui,rust-tls \
+    cargo build --locked --offline --release -p rqbit --no-default-features --features webui,rust-tls \
  && sha256sum -c /tmp/npm.sha256 \
  && cmp Cargo.lock /lock/Cargo.lock \
  && node /scripts/check-auditable.js target/release/rqbit /lock \
